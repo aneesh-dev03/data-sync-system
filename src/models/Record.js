@@ -23,7 +23,7 @@ const recordSchema = new mongoose.Schema(
     recordId: { type: String, required: true, index: true },
     tenantId: { type: String, required: true, index: true },
     dataType: { type: String, enum: ['reference', 'transactional'], required: true, index: true },
-    payload: { type: mongoose.Schema.Types.Mixed, required: true },
+    payload: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
     version: { type: Number, required: true, default: 1 },
     originNode: { type: String, required: true }, // 'desktop' | 'mobile' | 'cloud' | custom
     isCritical: { type: Boolean, default: false },
@@ -32,8 +32,18 @@ const recordSchema = new mongoose.Schema(
     // instead of relying purely on updatedAt, since reference data changes
     // rarely and we want a cheap way to confirm "truly unchanged").
     contentHash: { type: String, required: true },
-  },
-  { timestamps: true } // gives us createdAt / updatedAt automatically
+    // NOTE: We deliberately do NOT use mongoose's automatic
+    // `{ timestamps: true }` option here. That plugin overwrites
+    // `updatedAt` with the current wall-clock time on every save/update,
+    // which would silently corrupt our sync logic: when applying an
+    // incoming record from the other side, we need `updatedAt` to stay
+    // as the ORIGINAL write time (for correct watermark delta queries
+    // and LWW comparisons), not the time it happened to be re-saved
+    // locally. So these are plain fields, fully controlled by
+    // application code (syncEngine.js / referenceSync.js).
+    createdAt: { type: Date, default: () => new Date() },
+    updatedAt: { type: Date, required: true, default: () => new Date(), index: true },
+  }
 );
 
 recordSchema.index({ tenantId: 1, dataType: 1, updatedAt: 1 });

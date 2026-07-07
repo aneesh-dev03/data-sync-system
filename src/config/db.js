@@ -21,6 +21,28 @@ async function connectDatabases() {
   localConn = await mongoose.createConnection(localUri).asPromise();
   cloudConn = await mongoose.createConnection(cloudUri).asPromise();
 
+  // IMPORTANT: Mongoose builds indexes (including our unique
+  // {tenantId, recordId} constraint that duplicate-race protection in
+  // applyRecord() depends on) ASYNCHRONOUSLY in the background after a
+  // model is first registered - it does not block. If sync activity
+  // started immediately, early concurrent writes could slip past the
+  // not-yet-built unique index and create duplicates. So we explicitly
+  // wait for every model's indexes to finish building before returning.
+  const { getRecordModel } = require('../models/Record');
+  const { getSyncWatermarkModel } = require('../models/SyncWatermark');
+  const { getDeadLetterModel } = require('../models/DeadLetterQueue');
+  const { getSyncLogModel } = require('../models/SyncLog');
+
+  await Promise.all([
+    getRecordModel(localConn).init(),
+    getRecordModel(cloudConn).init(),
+    getSyncWatermarkModel(localConn).init(),
+    getSyncWatermarkModel(cloudConn).init(),
+    getDeadLetterModel(cloudConn).init(),
+    getSyncLogModel(localConn).init(),
+    getSyncLogModel(cloudConn).init(),
+  ]);
+
   return { localConn, cloudConn };
 }
 
