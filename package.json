@@ -1,0 +1,29 @@
+{
+  "name": "data-sync-system",
+  "version": "1.0.0",
+  "description": "Near real-time configurable data synchronization system between local (client) and cloud MongoDB stores",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node scripts/seed.js",
+    "test": "jest --runInBand",
+    "test:watch": "jest --watch --runInBand"
+  },
+  "dependencies": {
+    "mongoose": "^8.4.0",
+    "express": "^4.19.2",
+    "dotenv": "^16.4.5",
+    "node-cron": "^3.0.3",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "nodemon": "^3.1.0",
+    "mongodb-memory-server": "^9.2.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
